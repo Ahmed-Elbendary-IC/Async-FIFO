@@ -6,21 +6,22 @@ The design follows Clifford Cummings' classic paper "Simulation and Synthesis Te
 
 ## Structure
 
-One file per module:
-
-- `bin2gray.sv` — binary-to-Gray conversion (`bin2gray`)
-- `empty_logic.sv` — empty-flag logic (`check_empty`)
-- `fifo_memory.sv` — 16x8 distributed memory, combinational (async) read (`memory_fifo`)
-- `full_logic.sv` — full-flag logic (`check_full`, full = top two Gray bits inverted)
-- `reset_synchronizer.sv` — reset synchronizer (`reset_sync`, async assert, synchronous release)
-- `synchronizer.sv` — two-flop synchronizer for crossing clock domains (`synchronizer`)
-- `top_async_fifo.sv` — top level (`top_async_fifo`, write clock `wclk`, read clock `rclk`)
-- `tb_async_fifo.sv` — directed testbench
-  - reset check, fill-to-full, write-while-full, read-all with data compare,
-    read-while-empty, partial write/read, simultaneous read/write,
-    pointer wraparound (2 rounds = 32 increments)
-- `wave.png` — ModelSim waveform screenshot
-- `transcript.png` — ModelSim transcript showing all tests passing
+- `rtl/` — design files (one file per module):
+  - `bin2gray.sv` — binary-to-Gray conversion (`bin2gray`)
+  - `empty_logic.sv` — empty-flag logic (`check_empty`)
+  - `fifo_memory.sv` — 16x8 distributed memory, combinational (async) read (`memory_fifo`)
+  - `full_logic.sv` — full-flag logic (`check_full`, full = top two Gray bits inverted)
+  - `reset_synchronizer.sv` — reset synchronizer (`reset_sync`, async assert, synchronous release)
+  - `synchronizer.sv` — two-flop synchronizer for crossing clock domains (`synchronizer`)
+  - `top_async_fifo.sv` — top level (`top_async_fifo`, write clock `wclk`, read clock `rclk`)
+- `tb/` — testbench:
+  - `tb_async_fifo.sv` — directed testbench
+    - reset check, fill-to-full, write-while-full, read-all with data compare,
+      read-while-empty, partial write/read, simultaneous read/write,
+      pointer wraparound (2 rounds = 32 increments)
+- `images/` — simulation screenshots:
+  - `wave.png` — ModelSim waveform
+  - `transcript.png` — ModelSim transcript showing all tests passing
 
 ## Parameters
 
@@ -35,7 +36,7 @@ One file per module:
 ```tcl
 vlib work
 vmap work work
-vlog -sv bin2gray.sv empty_logic.sv fifo_memory.sv full_logic.sv reset_synchronizer.sv synchronizer.sv top_async_fifo.sv tb_async_fifo.sv
+vlog -sv rtl/*.sv tb/*.sv
 vsim work.tb_async_fifo
 add wave /tb_async_fifo/wclk /tb_async_fifo/rclk /tb_async_fifo/wr_en /tb_async_fifo/rd_en /tb_async_fifo/w_data /tb_async_fifo/r_data /tb_async_fifo/wfull /tb_async_fifo/rempty
 run -all
@@ -44,7 +45,7 @@ run -all
 ### Icarus Verilog 12
 
 ```bash
-iverilog -g2012 -o async_fifo.vvp bin2gray.sv empty_logic.sv fifo_memory.sv full_logic.sv reset_synchronizer.sv synchronizer.sv top_async_fifo.sv tb_async_fifo.sv
+iverilog -g2012 -o async_fifo.vvp rtl/*.sv tb/*.sv
 vvp async_fifo.vvp
 ```
 
@@ -54,13 +55,13 @@ Expected output: all phases pass, ending with `----all test are finished----`.
 
 ModelSim simulation — write/read clocks, enables, data buses, and the `wfull` / `rempty` flags:
 
-![ModelSim waveform](wave.png)
+![ModelSim waveform](images/wave.png)
 
 ## Simulation output
 
 The directed testbench passes all phases in ModelSim, ending with `----all test are finished----`:
 
-![ModelSim transcript](transcript.png)
+![ModelSim transcript](images/transcript.png)
 
 ## Key ideas
 
@@ -71,4 +72,4 @@ The directed testbench passes all phases in ModelSim, ending with `----all test 
 
 ## Coming next
 
-A randomized scoreboard test (random stimulus + a queue reference model) as a separate testbench — to catch the interleavings directed tests can't reach.
+A randomized scoreboard test (random stimulus + a queue reference model) as a separate testbench in `tb/` — to catch the interleavings directed tests can't reach.
